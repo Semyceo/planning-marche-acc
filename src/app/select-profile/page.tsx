@@ -13,7 +13,7 @@ export default function SelectProfilePage() {
 
   const handleSelect = (userId: string) => {
     setCurrentUser(userId);
-    router.push("/dashboard");
+    router.replace("/dashboard");
   };
 
   const managers = users.filter((u) => u.role === "manager");

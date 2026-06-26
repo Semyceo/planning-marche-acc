@@ -19,6 +19,7 @@ type PersistedState = AppState & {
 
 interface AppActions {
   setHasHydrated: (v: boolean) => void;
+  validatePersistedState: () => void;
   setCurrentUser: (userId: string) => void;
   logout: () => void;
   addOperation: (op: Omit<Operation, "id" | "createdAt" | "updatedAt" | "statusHistory">) => string;
@@ -53,6 +54,28 @@ export const useAppStore = create<AppStore>()(
       ...initialState,
 
       setHasHydrated: (v) => set({ _hasHydrated: v }),
+
+      validatePersistedState: () => {
+        const state = get();
+        const hasUsers = state.users.length > 0;
+        const userExists =
+          state.currentUserId != null &&
+          state.users.some((u) => u.id === state.currentUserId);
+
+        if (!hasUsers) {
+          const fresh = generateSeedData();
+          set({
+            ...fresh,
+            currentUserId: null,
+            _hasHydrated: true,
+          });
+          return;
+        }
+
+        if (state.currentUserId != null && !userExists) {
+          set({ currentUserId: null });
+        }
+      },
 
       setCurrentUser: (userId) => set({ currentUserId: userId }),
 
@@ -176,6 +199,7 @@ export const useAppStore = create<AppStore>()(
     }),
     {
       name: "planning-acc-store",
+      skipHydration: true,
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         users: state.users,
